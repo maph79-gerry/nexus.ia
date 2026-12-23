@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NEXUS - Asistente con IA</title>
+    <title>NEXUS - Asistente con Dola Seed</title>
+    <script src="https://js.puter.com/v2/"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
         body {
@@ -59,10 +60,10 @@
 <body>
     <div class="container">
         <h1>NEXUS</h1>
-        <p class="subtitle">Tu asistente inteligente</p>
+        <p class="subtitle">Asistente con Dola Seed 2.1 Turbo</p>
 
         <div class="chat-box" id="chatBox">
-            <div class="message nexus">Hola. Soy NEXUS. ¿En qué puedo ayudarte hoy?</div>
+            <div class="message nexus">Hola. Soy NEXUS, impulsado por Dola Seed. ¿En qué puedo ayudarte hoy?</div>
         </div>
 
         <div class="input-area">
@@ -107,43 +108,47 @@
             }
         }
 
-        // 📱 ABRIR APLICACIONES
-        function abrirAplicacion(nombre){
-            if(nombre.includes('whatsapp')){
+        // 🔎 BUSCAR EN GOOGLE
+        function procesarComando(pregunta){
+            const p = pregunta.toLowerCase();
+            
+            if(p.includes('busca') || p.includes('buscar') || p.includes('buscame')){
+                const textoBusqueda = pregunta.replace(/busca|buscar|buscame/gi,'');
+                const urlGoogle = "https://www.google.com/search?q="+encodeURIComponent(textoBusqueda);
+                window.open(urlGoogle,"_blank");
+                return "Estoy realizando la búsqueda en Google.";
+            }
+
+            if(p.includes('whatsapp')){
                 window.location.href = "intent://#Intent;package=com.whatsapp;end";
                 return "Abriendo WhatsApp.";
             }
-            if(nombre.includes('youtube')){
+            if(p.includes('youtube')){
                 window.location.href = "intent://#Intent;package=com.google.android.youtube;end";
                 return "Abriendo YouTube.";
             }
-            if(nombre.includes('maps') || nombre.includes('mapas')){
+            if(p.includes('maps') || p.includes('mapas')){
                 window.location.href = "intent://#Intent;package=com.google.android.apps.maps;end";
                 return "Abriendo Google Maps.";
             }
-            if(nombre.includes('gmail') || nombre.includes('correo')){
+            if(p.includes('gmail') || p.includes('correo')){
                 window.location.href = "intent://#Intent;package=com.google.android.gm;end";
                 return "Abriendo Gmail.";
             }
             return null;
         }
 
-        // Respuestas
-        async function obtenerRespuesta(pregunta) {
-            const p = pregunta.toLowerCase();
-            
-            const abrir = abrirAplicacion(p);
-            if(abrir) return abrir;
+        // 🧠 CONECTAR CON DOLA SEED 2.1 TURBO (Puter.js)
+        async function obtenerRespuestaDola(pregunta) {
+            const comando = procesarComando(pregunta);
+            if(comando) return comando;
 
-            if (p.includes('hola')) return 'Hola. Es un gusto saludarte. ¿Cómo estás hoy?';
-            if (p.includes('quién eres') || p.includes('quien eres')) return 'Soy NEXUS, tu asistente virtual. Estoy aquí para ayudarte en lo que necesites.';
-            if (p.includes('hora')) return `Son las ${new Date().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'})}`;
-            if (p.includes('fecha') || p.includes('día es hoy')) return `Hoy es ${new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}`;
-            if (p.includes('gracias')) return 'Con mucho gusto. Si necesitas algo más, aquí estaré.';
-            if (p.includes('adiós') || p.includes('adios') || p.includes('hasta luego')) return 'Hasta luego. Que tengas un excelente día. Nos vemos pronto.';
-            if (p.includes('ayuda')) return 'Claro que sí. Puedes preguntarme sobre cualquier tema, pedirme que redacte algo, o decirme que abra WhatsApp, YouTube, Mapas o Gmail.';
-            
-            return `Entiendo tu pregunta sobre: "${pregunta}". Estoy en proceso de conectarme con una inteligencia artificial más completa. Por ahora, estamos mejorando mis capacidades para responderte mejor pronto.`;
+            try {
+                const respuesta = await puter.ai.chat(pregunta, {model: "dola-seed-2-1-turbo"});
+                return respuesta;
+            } catch (error) {
+                return `Entiendo tu pregunta sobre: "${pregunta}". Tuve un pequeño inconveniente al consultar la inteligencia artificial. Inténtalo de nuevo.`;
+            }
         }
 
         // Enviar mensaje
@@ -152,17 +157,16 @@
 
             agregarMensaje(textoUsuario, 'user');
             
-            estado.textContent = 'Pensando...';
+            estado.textContent = 'Pensando con Dola...';
             btnEnviar.disabled = true;
             btnMicrofono.disabled = true;
 
-            setTimeout(async () => {
-                const respuesta = await obtenerRespuesta(textoUsuario);
-                agregarMensaje(respuesta, 'nexus');
-                estado.textContent = 'Sistema listo';
-                btnEnviar.disabled = false;
-                btnMicrofono.disabled = false;
-            }, 600);
+            const respuesta = await obtenerRespuestaDola(textoUsuario);
+            agregarMensaje(respuesta, 'nexus');
+            
+            estado.textContent = 'Sistema listo';
+            btnEnviar.disabled = false;
+            btnMicrofono.disabled = false;
         }
 
         // 🎤 RECONOCIMIENTO DE VOZ
@@ -180,9 +184,9 @@
                 btnMicrofono.disabled = true;
             };
 
-            reconocimiento.onresult = (e) => {
+            reconocimiento.onresult = async (e) => {
                 const texto = e.results[0][0].transcript;
-                enviarMensaje(texto);
+                await enviarMensaje(texto);
             };
 
             reconocimiento.onerror = (e) => {
@@ -203,13 +207,13 @@
         }
 
         // Eventos escribir
-        btnEnviar.addEventListener('click', () => {
-            enviarMensaje(inputMensaje.value.trim());
+        btnEnviar.addEventListener('click', async () => {
+            await enviarMensaje(inputMensaje.value.trim());
             inputMensaje.value = '';
         });
-        inputMensaje.addEventListener('keypress', function(e) {
+        inputMensaje.addEventListener('keypress', async function(e) {
             if (e.key === 'Enter') {
-                enviarMensaje(inputMensaje.value.trim());
+                await enviarMensaje(inputMensaje.value.trim());
                 inputMensaje.value = '';
             }
         });
