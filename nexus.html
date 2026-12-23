@@ -20,7 +20,7 @@
             background: rgba(255,255,255,0.05);
             border-radius: 16px;
             padding: 20px;
-            height: 400px;
+            height: 320px;
             overflow-y: auto;
             margin-bottom: 20px;
             border: 1px solid rgba(100,210,255,0.2);
@@ -29,7 +29,7 @@
         .user { background: #0070f3; color: white; margin-left: auto; }
         .nexus { background: rgba(100,210,255,0.15); color: #e6f7ff; margin-right: auto; }
         
-        .input-area { display: flex; gap: 10px; }
+        .input-area { display: flex; gap: 10px; margin-bottom:15px; }
         input {
             flex: 1;
             padding: 14px 18px;
@@ -54,16 +54,15 @@
         button:disabled { background: #555; cursor: not-allowed; }
         
         .status { text-align: center; margin-top: 15px; color: #8892b0; font-size: 14px; }
-        .pensando { color: #ffd700; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>✨ NEXUS</h1>
+        <h1>NEXUS</h1>
         <p class="subtitle">Tu asistente inteligente</p>
 
         <div class="chat-box" id="chatBox">
-            <div class="message nexus">¡Hola! Soy NEXUS. ¿En qué puedo ayudarte hoy?</div>
+            <div class="message nexus">Hola. Soy NEXUS. ¿En qué puedo ayudarte hoy?</div>
         </div>
 
         <div class="input-area">
@@ -71,16 +70,21 @@
             <button id="btnEnviar">Enviar</button>
         </div>
 
-        <p class="status" id="estado">Sistema listo ✅</p>
+        <div style="text-align:center; margin-bottom:15px;">
+            <button id="btnMicrofono">🎤 Hablar</button>
+        </div>
+
+        <p class="status" id="estado">Sistema listo</p>
     </div>
 
     <script>
         const chatBox = document.getElementById('chatBox');
         const inputMensaje = document.getElementById('mensaje');
         const btnEnviar = document.getElementById('btnEnviar');
+        const btnMicrofono = document.getElementById('btnMicrofono');
         const estado = document.getElementById('estado');
 
-        // 🔊 FUNCIÓN DE VOZ CORREGIDA
+        // 🔊 Voz
         function hablar(texto) {
             if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
@@ -90,7 +94,7 @@
             speechSynthesis.speak(voz);
         }
 
-        // Función para mostrar mensajes
+        // Mostrar mensajes
         function agregarMensaje(texto, clase) {
             const div = document.createElement('div');
             div.className = `message ${clase}`;
@@ -98,7 +102,6 @@
             chatBox.appendChild(div);
             chatBox.scrollTop = chatBox.scrollHeight;
             
-            // 🔊 NEXUS habla cuando envía su respuesta
             if(clase === 'nexus'){
                 hablar(texto);
             }
@@ -108,40 +111,83 @@
         async function obtenerRespuesta(pregunta) {
             const p = pregunta.toLowerCase();
             
-            if (p.includes('hola')) return '¡Hola! 😊 Es un gusto saludarte. ¿Cómo estás hoy?';
+            if (p.includes('hola')) return 'Hola. Es un gusto saludarte. ¿Cómo estás hoy?';
             if (p.includes('quién eres') || p.includes('quien eres')) return 'Soy NEXUS, tu asistente virtual. Estoy aquí para ayudarte en lo que necesites.';
             if (p.includes('hora')) return `Son las ${new Date().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'})}`;
             if (p.includes('fecha') || p.includes('día es hoy')) return `Hoy es ${new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}`;
-            if (p.includes('gracias')) return '¡Con mucho gusto! 💖 Si necesitas algo más, aquí estaré.';
-            if (p.includes('adiós') || p.includes('adios') || p.includes('hasta luego')) return '¡Hasta luego! Que tengas un excelente día. Nos vemos pronto 👋';
-            if (p.includes('ayuda')) return '¡Claro que sí! Puedes preguntarme sobre cualquier tema, pedirme que redacte algo, te dé ideas, o simplemente charlemos.';
+            if (p.includes('gracias')) return 'Con mucho gusto. Si necesitas algo más, aquí estaré.';
+            if (p.includes('adiós') || p.includes('adios') || p.includes('hasta luego')) return 'Hasta luego. Que tengas un excelente día. Nos vemos pronto.';
+            if (p.includes('ayuda')) return 'Claro que sí. Puedes preguntarme sobre cualquier tema, pedirme que redacte algo, te dé ideas, o simplemente charlemos.';
             
-            return `Entiendo tu pregunta sobre: "${pregunta}". Estoy en proceso de conectarme con una inteligencia artificial más completa. Por ahora, estamos mejorando mis capacidades para responderte mejor pronto. 😊`;
+            return `Entiendo tu pregunta sobre: "${pregunta}". Estoy en proceso de conectarme con una inteligencia artificial más completa. Por ahora, estamos mejorando mis capacidades para responderte mejor pronto.`;
         }
 
         // Enviar mensaje
-        async function enviarMensaje() {
-            const texto = inputMensaje.value.trim();
-            if (!texto) return;
+        async function enviarMensaje(textoUsuario) {
+            if (!textoUsuario) return;
 
-            agregarMensaje(texto, 'user');
-            inputMensaje.value = '';
+            agregarMensaje(textoUsuario, 'user');
             
-            estado.textContent = '🧠 Pensando...';
+            estado.textContent = 'Pensando...';
             btnEnviar.disabled = true;
+            btnMicrofono.disabled = true;
 
             setTimeout(async () => {
-                const respuesta = await obtenerRespuesta(texto);
+                const respuesta = await obtenerRespuesta(textoUsuario);
                 agregarMensaje(respuesta, 'nexus');
-                estado.textContent = 'Sistema listo ✅';
+                estado.textContent = 'Sistema listo';
                 btnEnviar.disabled = false;
+                btnMicrofono.disabled = false;
             }, 600);
         }
 
-        // Eventos
-        btnEnviar.addEventListener('click', enviarMensaje);
+        // 🎤 RECONOCIMIENTO DE VOZ
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let reconocimiento;
+
+        if(SpeechRecognition){
+            reconocimiento = new SpeechRecognition();
+            reconocimiento.lang = 'es-MX';
+            reconocimiento.continuous = false;
+            reconocimiento.interimResults = false;
+
+            reconocimiento.onstart = () => {
+                estado.textContent = 'Escuchando...';
+                btnMicrofono.disabled = true;
+            };
+
+            reconocimiento.onresult = (e) => {
+                const texto = e.results[0][0].transcript;
+                enviarMensaje(texto);
+            };
+
+            reconocimiento.onerror = (e) => {
+                estado.textContent = 'Error al acceder al micrófono';
+                btnMicrofono.disabled = false;
+            };
+
+            reconocimiento.onend = () => {
+                btnMicrofono.disabled = false;
+            };
+
+            btnMicrofono.addEventListener('click', () => {
+                reconocimiento.start();
+            });
+        }else{
+            btnMicrofono.disabled = true;
+            btnMicrofono.textContent = 'Micrófono no compatible';
+        }
+
+        // Eventos escribir
+        btnEnviar.addEventListener('click', () => {
+            enviarMensaje(inputMensaje.value.trim());
+            inputMensaje.value = '';
+        });
         inputMensaje.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') enviarMensaje();
+            if (e.key === 'Enter') {
+                enviarMensaje(inputMensaje.value.trim());
+                inputMensaje.value = '';
+            }
         });
     </script>
 </body>
