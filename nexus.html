@@ -107,17 +107,41 @@
             }
         }
 
+        // 📱 ABRIR APLICACIONES
+        function abrirAplicacion(nombre){
+            if(nombre.includes('whatsapp')){
+                window.location.href = "intent://#Intent;package=com.whatsapp;end";
+                return "Abriendo WhatsApp.";
+            }
+            if(nombre.includes('youtube')){
+                window.location.href = "intent://#Intent;package=com.google.android.youtube;end";
+                return "Abriendo YouTube.";
+            }
+            if(nombre.includes('maps') || nombre.includes('mapas')){
+                window.location.href = "intent://#Intent;package=com.google.android.apps.maps;end";
+                return "Abriendo Google Maps.";
+            }
+            if(nombre.includes('gmail') || nombre.includes('correo')){
+                window.location.href = "intent://#Intent;package=com.google.android.gm;end";
+                return "Abriendo Gmail.";
+            }
+            return null;
+        }
+
         // Respuestas
         async function obtenerRespuesta(pregunta) {
             const p = pregunta.toLowerCase();
             
+            const abrir = abrirAplicacion(p);
+            if(abrir) return abrir;
+
             if (p.includes('hola')) return 'Hola. Es un gusto saludarte. ¿Cómo estás hoy?';
             if (p.includes('quién eres') || p.includes('quien eres')) return 'Soy NEXUS, tu asistente virtual. Estoy aquí para ayudarte en lo que necesites.';
             if (p.includes('hora')) return `Son las ${new Date().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'})}`;
             if (p.includes('fecha') || p.includes('día es hoy')) return `Hoy es ${new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}`;
             if (p.includes('gracias')) return 'Con mucho gusto. Si necesitas algo más, aquí estaré.';
             if (p.includes('adiós') || p.includes('adios') || p.includes('hasta luego')) return 'Hasta luego. Que tengas un excelente día. Nos vemos pronto.';
-            if (p.includes('ayuda')) return 'Claro que sí. Puedes preguntarme sobre cualquier tema, pedirme que redacte algo, te dé ideas, o simplemente charlemos.';
+            if (p.includes('ayuda')) return 'Claro que sí. Puedes preguntarme sobre cualquier tema, pedirme que redacte algo, o decirme que abra WhatsApp, YouTube, Mapas o Gmail.';
             
             return `Entiendo tu pregunta sobre: "${pregunta}". Estoy en proceso de conectarme con una inteligencia artificial más completa. Por ahora, estamos mejorando mis capacidades para responderte mejor pronto.`;
         }
